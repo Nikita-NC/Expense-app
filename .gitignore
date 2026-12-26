@@ -1,0 +1,8 @@
+expenses.db
+expenses.db-journal
+expenses.db-wal
+expenses.db-shm
+__pycache__/
+*.py[cod]
+.env
+*.log

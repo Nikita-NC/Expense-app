@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expense Splitter</title>
+<h1>Expense Splitter</h1>
+<input id="item" placeholder="Item">
+<input id="amount" type="number" placeholder="Amount">
+<button onclick="add()">Add</button>
+<ul id="list"></ul>
+<input id="people" type="number" placeholder="People">
+<button onclick="split()">Split</button>
+<p id="msg"></p>
+<script>
+const $ = id => document.getElementById(id);
+
+async function api(method, url, body) {
+  const res = await fetch(url, {method,
+    headers: {"Content-Type": "application/json"},
+    body: body && JSON.stringify(body)});
+  const data = await res.json();
+  $("msg").textContent = data.error || "";
+  return res.ok ? data : null;
+}
+function button(label, action) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = action;
+  return b;
+}
+async function load() {
+  const rows = await api("GET", "/expenses");
+  $("list").replaceChildren(...rows.map(r => {
+    const li = document.createElement("li");
+    li.textContent = r.item + ": " + r.amount + " ";
+    li.append(
+      button("Edit", async () => {
+        const amount = prompt("New amount", r.amount);
+        if (amount === null) return;
+        if (await api("PUT", "/expenses/" + r.id,
+            {item: r.item, amount: Number(amount)})) load();
+      }),
+      button("Delete", async () => {
+        if (await api("DELETE", "/expenses/" + r.id)) load();
+      }));
+    return li;
+  }));
+}
+async function add() {
+  if (await api("POST", "/expenses",
+      {item: $("item").value, amount: Number($("amount").value)})) load();
+}
+async function split() {
+  const d = await api("GET", "/summary?people=" + $("people").value);
+  if (d) $("msg").textContent = "Total " + d.total + ", each pays " + d.share;
+}
+load();
+</script>
